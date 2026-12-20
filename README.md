@@ -1,12 +1,8 @@
-> **Play it with Asciiverse.** With [av](https://asciiverse.sh), the Asciiverse
-> client:
->
-> ```
-> av install frotz
-> av play frotz
-> ```
->
-> The original README follows.
+<p align="center"><a href="https://asciiverse.sh"><img src="https://asciiverse.sh/img/logo.png" alt="Asciiverse: where text comes alive" width="396"></a></p>
+
+> Part of [Asciiverse](https://asciiverse.sh), a free collection of over 400 terminal games and programs, old and new, installed and launched by one small client, [av](https://asciiverse.sh/get-av.html). To run this one: `av install frotz`
+
+The original README follows.
 
 # FROTZ V2.55
 An interpreter for all Infocom and other Z-machine games.
