@@ -254,17 +254,23 @@ void os_process_arguments (int argc, char *argv[])
  */
 
 
+#ifdef SIGWINCH /* Asciiverse: on Windows a resize comes as KEY_RESIZE */
 /*	if (signal(SIGWINCH, SIG_IGN) != SIG_IGN) */
 	signal(SIGWINCH, sigwinch_handler);
+#endif
 
 	if (signal(SIGINT, SIG_IGN) != SIG_IGN)
 		signal(SIGINT, sigint_handler);
 
+#ifdef SIGTTIN
 	if (signal(SIGTTIN, SIG_IGN) != SIG_IGN)
 		signal(SIGTTIN, SIG_IGN);
+#endif
 
+#ifdef SIGTTOU
 	if (signal(SIGTTOU, SIG_IGN) != SIG_IGN)
 		signal(SIGTTOU, SIG_IGN);
+#endif
 
 	/* First check for a "$HOME/.frotzrc". */
 	/* If not found, look for CONFIG_DIR/frotz.conf */
@@ -1156,11 +1162,13 @@ static int geterrmode(char *value)
  * It is checked and cleared in unix_read_char.
  *
  */
+#ifdef SIGWINCH
 static void sigwinch_handler(int UNUSED(sig))
 {
 	terminal_resized = 1;
 	signal(SIGWINCH, sigwinch_handler);
 } /* sigwinch_handler */
+#endif
 
 
 /*

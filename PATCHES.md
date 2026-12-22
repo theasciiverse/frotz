@@ -21,6 +21,20 @@ Frotz is built from the release with the curses interface and sound off
   reports a heap-buffer-overflow at line 100). Now a plain `strcpy` and
   `strcat`. Still present on upstream master as of 2026-10-12.
 
+For Windows (x64 and ARM64, since v2.55-av.2), against PDCurses in the
+Windows console, three files of the curses interface changed; each change
+is under `_WIN32` or a test for the signal it needs, so Unix builds are
+as before:
+
+- `src/curses/ux_init.c`: the handlers for `SIGWINCH`, `SIGTTIN` and
+  `SIGTTOU` are set only where those signals exist.
+- `src/curses/ux_input.c`: Windows has no `select()` on the console, so
+  there the key wait is curses' own: `get_wch()` with a timeout of the
+  time left when the game set one, else no timeout. A resized console
+  arrives as `KEY_RESIZE`; then `resize_term(0, 0)` and Frotz's own
+  resize flag, which redraws as `SIGWINCH` does on Unix.
+- `src/curses/ux_screen.c`: no suspending (`SIGTSTP`) on Windows.
+
 ## Packaging (new files)
 
 - `asciiverse/build.sh`: a fully static Linux build in Alpine, and macOS
@@ -29,11 +43,18 @@ Frotz is built from the release with the curses interface and sound off
   ncurses6-config so the macOS build uses /usr/lib/libncurses.
 - `asciiverse/nfpm.yaml`: .deb, .rpm, .apk and Arch packages named
   `frotz-asciiverse` (they conflict with a distribution's own frotz).
-- `.github/workflows/release.yml`: builds all of it on a tag.
+- `asciiverse/win-pdcurses.sh`: PDCurses 3.9 (public domain), pinned by
+  its commit, built for the Windows build and linked in statically.
+- `asciiverse/win-compat.h`: what Frotz needs from POSIX that MinGW's C
+  library lacks (`strndup`, `setenv`, `wcwidth` and a few more), included
+  before every file in the Windows build.
+- `.github/workflows/release.yml`: builds all of it on a tag; Windows in
+  MSYS2 (UCRT64 with gcc for x64, CLANGARM64 with clang for ARM64), where
+  `asciiverse/build.sh` compiles the curses interface itself, since
+  Frotz's Makefile refuses Windows.
 
 ## Not built
 
-- Windows: Frotz's curses interface is for Unix terminals.
 - dfrotz and sfrotz (the dumb and SDL interfaces).
 
 ## Ours

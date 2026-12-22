@@ -189,9 +189,11 @@ void unix_resize_display(void)
  */
 void unix_suspend_program(void)
 {
+#ifdef SIGTSTP /* Asciiverse: Windows cannot suspend a program */
 	save_screen();
 	raise(SIGTSTP);
 	resize_restore_screen();
+#endif
 } /* unix_suspend_program */
 
 

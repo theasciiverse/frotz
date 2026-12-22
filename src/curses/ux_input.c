@@ -31,7 +31,9 @@
 
 #include <errno.h>
 #include <sys/time.h>
+#ifndef _WIN32
 #include <sys/select.h>
+#endif
 
 #include "ux_defines.h"
 
@@ -175,12 +177,41 @@ static int unix_read_char(int extkeys)
 #else
 	int c;
 #endif
+#ifdef _WIN32
+	int sel;
+	struct timeval tval, *t_left;
+#else
 	int sel, fd = fileno(stdin);
 	fd_set rsel;
 	struct timeval tval, *t_left, maxwait;
+#endif
 
 
 	while(1) {
+#ifdef _WIN32
+		/* Asciiverse: Windows has no select() on the console. Wait in
+		 * curses itself: up to the time left when a timeout is set,
+		 * else until a key (a resize comes as KEY_RESIZE). */
+		os_tick();
+		refresh();
+		t_left = timeout_left(&tval) ? &tval : NULL;
+		if (t_left)
+			timeout((int)(t_left->tv_sec * 1000 + t_left->tv_usec / 1000));
+		else
+			timeout(-1);
+#ifdef USE_UTF8
+		sel = get_wch(&c);
+#else
+		c = getch();
+		sel = c == ERR ? ERR : OK;
+#endif
+		timeout(0);
+		if (sel == ERR) {
+			if (t_left == NULL)
+				continue;
+			return ZC_TIME_OUT;
+		}
+#else
 		/* Wait with select so that we get interrupted on SIGWINCH. */
         	FD_ZERO(&rsel);
 		FD_SET(fd, &rsel);
@@ -234,6 +265,7 @@ static int unix_read_char(int extkeys)
 #else
 		c = getch();
 #endif
+#endif /* _WIN32 */
 
 		/* Catch 98% of all input right here... */
 		if ((c >= ZC_ASCII_MIN && c <= ZC_ASCII_MAX) || (!u_setup.plain_ascii
@@ -267,6 +299,11 @@ static int unix_read_char(int extkeys)
 		 */
 #ifdef KEY_RESIZE
 		case KEY_RESIZE:
+#ifdef _WIN32
+			/* Asciiverse: no SIGWINCH there; resize here */
+			resize_term(0, 0);
+			terminal_resized = 1;
+#endif
 #endif
 			continue;
 
